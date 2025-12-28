@@ -1,0 +1,2440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Vakeel-AI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- jsPDF library for PDF generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        :root {
+            --bg-primary: #0a0a0a;
+            --bg-secondary: #1a1a1a;
+            --bg-tertiary: #2a2a2a;
+            --text-primary: #f5f5f5;
+            --text-secondary: #a3a3a3;
+            --border-color: #3a3a3a;
+            --primary-accent: #3b82f6; /* Blue */
+            --gold-accent: #f59e0b;   /* Gold/Amber */
+            --danger: #ef4444;       /* Red */
+            --success: #22c55e;      /* Green */
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            height: 100%;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            overscroll-behavior: none;
+        }
+
+        /* --- App Structure --- */
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            margin: 0 auto;
+            background-color: var(--bg-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .screen {
+            display: none;
+            flex-direction: column;
+            flex-grow: 1;
+            width: 100%;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .screen-content {
+            padding: 16px;
+            flex-grow: 1;
+            padding-bottom: 90px; /* Space for bottom nav */
+            overflow-y: auto;
+        }
+        
+        .screen-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .screen-header .title {
+            font-size: 20px;
+            font-weight: 600;
+        }
+        
+        .full-center-screen {
+             display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            flex-grow: 1;
+        }
+
+        /* --- Common Components --- */
+        .btn {
+            padding: 12px 16px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-tertiary);
+            color: var(--text-primary);
+            font-weight: 500;
+            font-size: 16px;
+            cursor: pointer;
+            text-align: center;
+            width: 100%;
+            transition: background-color 0.2s;
+        }
+        
+        .btn:hover {
+            background-color: #4a4a4a;
+        }
+
+        .btn.primary {
+            background-color: var(--primary-accent);
+            border-color: var(--primary-accent);
+            color: white;
+        }
+        
+        .btn.primary:hover {
+            background-color: #2563eb;
+        }
+
+        .btn-sm {
+            padding: 8px 12px;
+            font-size: 14px;
+        }
+
+        .card {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+        
+        .card-clickable {
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .card-clickable:hover {
+            background-color: var(--bg-tertiary);
+        }
+
+        .input-group {
+            margin-bottom: 16px;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+
+        .input-group input, .input-group textarea, .input-group select {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            font-size: 16px;
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .input-group select {
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a3a3a3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 1rem center;
+            background-size: 1em;
+        }
+        
+        .input-group input:disabled {
+            opacity: 0.6;
+        }
+        
+        .degree-input-container {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        
+        .degree-input-container input {
+            flex-grow: 1;
+        }
+        
+        .degree-input-container .btn-sm {
+            flex-shrink: 0;
+            width: auto;
+        }
+        
+        .red-flag-highlight {
+            background-color: rgba(239, 68, 68, 0.2);
+            border-bottom: 2px solid var(--danger);
+            padding: 2px 0;
+        }
+
+
+        /* --- Login Screen --- */
+        .logo-container {
+            margin-bottom: 24px;
+        }
+        
+        .logo {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(145deg, var(--primary-accent), var(--gold-accent));
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            font-weight: bold;
+            color: white;
+            margin: 0 auto 16px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .app-name {
+            font-size: 28px;
+            font-weight: 700;
+        }
+
+        .tagline {
+            font-size: 16px;
+            color: var(--text-secondary);
+            margin-top: 8px;
+        }
+
+        .auth-options {
+            width: 100%;
+            max-width: 320px;
+        }
+
+        .auth-options .btn {
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        
+        .divider {
+            display: flex;
+            align-items: center;
+            text-align: center;
+            color: var(--text-secondary);
+            margin: 24px 0;
+        }
+        .divider::before, .divider::after {
+            content: '';
+            flex: 1;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .divider:not(:empty)::before {
+            margin-right: .5em;
+        }
+        .divider:not(:empty)::after {
+            margin-left: .5em;
+        }
+        
+        .text-link {
+            color: var(--primary-accent);
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        /* --- Bottom Navigation --- */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            max-width: 480px;
+            margin: 0 auto;
+            background-color: rgba(10, 10, 10, 0.8);
+            backdrop-filter: blur(10px);
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-around;
+            padding: 8px 0;
+            z-index: 1500;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+            cursor: pointer;
+            flex-grow: 1;
+            padding: 4px;
+            font-size: 24px;
+        }
+        
+        .nav-item .label {
+            font-size: 12px;
+            margin-top: 2px;
+        }
+
+        .nav-item.active {
+            color: var(--primary-accent);
+        }
+
+        /* --- Dashboard & Cases --- */
+        .greeting {
+            font-size: 22px;
+            font-weight: 600;
+        }
+        
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-top: 24px;
+            margin-bottom: 12px;
+        }
+        
+        .hearing-card, .deadline-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .hearing-card .time-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .time-bar {
+            width: 4px;
+            height: 40px;
+            background-color: var(--primary-accent);
+            border-radius: 2px;
+        }
+        
+        .deadline-item .due-date.urgent {
+            color: var(--gold-accent);
+            font-weight: 600;
+        }
+        
+        .case-info-detail {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-top: 8px;
+            display: block;
+        }
+        
+        .billing-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+        }
+        .status-badge {
+            font-size: 12px;
+            font-weight: 600;
+            padding: 4px 8px;
+            border-radius: 12px;
+        }
+        .status-badge.paid {
+            color: var(--success);
+            background-color: rgba(34, 197, 94, 0.1);
+        }
+         .status-badge.unpaid {
+            color: var(--gold-accent);
+            background-color: rgba(245, 158, 11, 0.1);
+        }
+
+
+        .fab {
+            position: fixed;
+            bottom: 80px;
+            right: 20px;
+            width: 56px;
+            height: 56px;
+            background-color: var(--primary-accent);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+            z-index: 1000;
+        }
+        
+        /* --- Bottom Sheet --- */
+        .bottom-sheet-backdrop {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(0,0,0,0.6);
+            z-index: 2000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        
+        .bottom-sheet {
+            position: fixed;
+            bottom: -100%;
+            left: 0;
+            right: 0;
+            max-width: 480px;
+            margin: 0 auto;
+            background-color: var(--bg-secondary);
+            border-top-left-radius: 16px;
+            border-top-right-radius: 16px;
+            padding: 16px;
+            padding-bottom: 32px;
+            z-index: 2001;
+            transition: bottom 0.3s ease;
+        }
+        
+        .bottom-sheet-backdrop.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .bottom-sheet.visible {
+            bottom: 0;
+        }
+
+        .sheet-handle {
+            width: 40px;
+            height: 4px;
+            background-color: var(--border-color);
+            border-radius: 2px;
+            margin: 0 auto 16px;
+        }
+        
+        .sheet-title {
+            text-align: center;
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+
+        .sheet-option {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        
+        .sheet-option:hover {
+            background-color: var(--bg-tertiary);
+        }
+
+        .sheet-option .icon {
+            font-size: 22px;
+        }
+
+        /* --- Case Details Tabs --- */
+        .tab-nav {
+            display: flex;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .tab-item {
+            flex-grow: 1;
+            text-align: center;
+            padding: 12px 8px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+        }
+
+        .tab-item.active {
+            color: var(--primary-accent);
+            border-bottom-color: var(--primary-accent);
+            font-weight: 600;
+        }
+        
+        .tab-content {
+            display: none;
+            padding: 16px 0;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .strength { color: var(--success); }
+        .weakness { color: var(--danger); }
+        .insight-list li { margin-left: 20px; margin-bottom: 8px; }
+
+        /* --- Settings & Profile --- */
+        .profile-header {
+            text-align: center;
+            padding-top: 24px;
+            padding-bottom: 16px;
+        }
+
+        .profile-pic {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, var(--primary-accent), var(--gold-accent));
+            margin: 0 auto 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+            font-weight: bold;
+            color: white;
+            border: 3px solid var(--bg-primary);
+            box-shadow: 0 0 15px rgba(0,0,0,0.5);
+        }
+
+        .profile-name {
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .profile-email {
+            font-size: 16px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        .menu-list-item {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 14px;
+            cursor: pointer;
+            border-radius: 12px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            margin-bottom: 16px;
+            transition: transform 0.2s ease, background-color 0.2s ease;
+        }
+        
+        .menu-list-item:hover {
+            transform: scale(1.03);
+            background-color: var(--bg-tertiary);
+        }
+        
+        .menu-list-item .icon {
+            font-size: 20px;
+            color: var(--text-secondary);
+        }
+
+        .menu-list-item .text-content {
+            flex-grow: 1;
+        }
+        
+        .menu-list-item .title {
+            font-weight: 500;
+            font-size: 16px;
+        }
+        
+        .menu-list-item .subtitle {
+            display: none; /* Subtitles removed for cleaner design */
+        }
+        
+        .menu-list-item .chevron {
+            color: var(--text-secondary);
+            font-size: 20px;
+        }
+        
+        .btn-logout {
+             color: var(--danger);
+            border-color: rgba(239, 68, 68, 0.5);
+            background-color: transparent;
+            margin-top: 24px;
+        }
+        
+        .toggle-switch {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 0;
+        }
+
+        .toggle-switch input { display: none; }
+        .toggle-switch .slider {
+            width: 42px; height: 24px; background-color: var(--bg-tertiary);
+            border-radius: 12px; position: relative; cursor: pointer; transition: background-color 0.2s;
+        }
+        .toggle-switch .slider:before {
+            content: ''; position: absolute; left: 3px; top: 3px;
+            width: 18px; height: 18px; background-color: white;
+            border-radius: 50%; transition: transform 0.2s;
+        }
+        .toggle-switch input:checked + .slider { background-color: var(--primary-accent); }
+        .toggle-switch input:checked + .slider:before { transform: translateX(18px); }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            text-align: center;
+        }
+        
+        .stat-item .value {
+            font-size: 24px;
+            font-weight: 700;
+        }
+        .stat-item .label {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+        
+        .subscription-plans {
+            display: grid;
+            gap: 16px;
+        }
+        
+        .plan-card {
+            border: 2px solid var(--border-color);
+            position: relative;
+            overflow: hidden;
+        }
+        .plan-card.recommended {
+            border-color: var(--gold-accent);
+        }
+        .plan-card .badge {
+            position: absolute;
+            top: 10px;
+            right: -30px;
+            background-color: var(--gold-accent);
+            color: black;
+            padding: 4px 30px;
+            font-size: 12px;
+            font-weight: 600;
+            transform: rotate(45deg);
+        }
+
+        /* --- AI Assistant (Chatbot) --- */
+        .chat-container {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding: 16px;
+        }
+
+        .chat-message {
+            margin-bottom: 12px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-bubble {
+            padding: 10px 14px;
+            border-radius: 18px;
+            max-width: 80%;
+            word-wrap: break-word;
+        }
+
+        .chat-message.user {
+            align-items: flex-end;
+        }
+        .chat-message.user .chat-bubble {
+            background-color: var(--primary-accent);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .chat-message.ai {
+            align-items: flex-start;
+        }
+        .chat-message.ai .chat-bubble {
+            background-color: var(--bg-secondary);
+            border-bottom-left-radius: 4px;
+        }
+        .chat-message.ai .chat-bubble.loading {
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+
+        .chat-input-form {
+            display: flex;
+            padding: 16px;
+            border-top: 1px solid var(--border-color);
+            background-color: var(--bg-primary);
+        }
+        .chat-input-form input {
+            flex-grow: 1;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-secondary);
+            color: var(--text-primary);
+            font-size: 16px;
+            margin-right: 10px;
+        }
+        .chat-input-form button {
+            padding: 0 16px;
+            border-radius: 8px;
+            border: 0;
+            background-color: var(--primary-accent);
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        
+        /* --- Invoice Preview --- */
+        #invoice-preview-content {
+            border: 1px solid var(--border-color);
+            padding: 16px;
+            border-radius: 8px;
+            background-color: #fff;
+            color: #000;
+        }
+        
+        /* --- News Screen --- */
+        .news-item {
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 12px;
+            margin-bottom: 12px;
+        }
+        .news-item:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+        }
+        .news-item .headline {
+            font-weight: 600;
+            font-size: 16px;
+            margin-bottom: 4px;
+        }
+        .news-item .summary {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            line-height: 1.5;
+        }
+        .news-item .metadata {
+            font-size: 12px;
+            color: var(--text-secondary);
+            display: flex;
+            justify-content: space-between;
+        }
+        .news-item .metadata a {
+            color: var(--primary-accent);
+            text-decoration: none;
+        }
+        .loading-placeholder {
+            text-align: center;
+            color: var(--text-secondary);
+            padding: 20px;
+        }
+
+
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- SCREEN: LOGIN -->
+        <section id="screen-login" class="screen active">
+            <div class="screen-content full-center-screen">
+                <div class="logo-container">
+                    <div class="logo">VA</div>
+                    <h1 class="app-name" data-lang-key="appName">Vakeel-AI</h1>
+                    <p class="tagline" data-lang-key="tagline">Your Intelligent Legal Partner</p>
+                </div>
+                <div class="auth-options">
+                    <button class="btn" onclick="login('google')">
+                        <span class="icon">G</span>
+                        <span data-lang-key="loginGoogle">Continue with Google</span>
+                    </button>
+                    <button class="btn" onclick="login('facebook')">
+                        <span class="icon">f</span>
+                        <span>Continue with Facebook</span>
+                    </button>
+                    <div class="divider">OR</div>
+                    <button class="btn" onclick="goToScreen('email-login')">
+                        <span class="icon">✉️</span>
+                        <span data-lang-key="loginEmail">Continue with Email</span>
+                    </button>
+                    <p style="margin-top: 24px; color: var(--text-secondary);">
+                        Don't have an account? <span class="text-link" onclick="goToScreen('signup')">Sign Up</span>
+                    </p>
+                </div>
+            </div>
+        </section>
+        
+        <!-- SCREEN: EMAIL LOGIN -->
+        <section id="screen-email-login" class="screen">
+            <div class="screen-header">
+                <button class="btn-sm" onclick="goBack()">Back</button>
+                <h1 class="title">Login</h1>
+                <div style="width: 50px;"></div>
+            </div>
+            <div class="screen-content">
+                <div class="input-group">
+                    <label data-lang-key="emailAddress">Email Address</label>
+                    <input type="email" placeholder="you@example.com">
+                </div>
+                <div class="input-group">
+                    <label>Password</label>
+                    <input type="password" placeholder="••••••••">
+                </div>
+                <button class="btn primary" onclick="login('email')">Login</button>
+            </div>
+        </section>
+        
+        <!-- SCREEN: SIGNUP -->
+        <section id="screen-signup" class="screen">
+            <div class="screen-header">
+                <button class="btn-sm" onclick="goBack()">Back</button>
+                <h1 class="title">Create Account</h1>
+                <div style="width: 50px;"></div>
+            </div>
+            <div class="screen-content">
+                <div class="input-group">
+                    <label data-lang-key="fullName">Full Name</label>
+                    <input type="text" id="signup-name" placeholder="Adv. Your Name">
+                </div>
+                <div class="input-group">
+                    <label data-lang-key="emailAddress">Email Address</label>
+                    <input type="email" id="signup-email" placeholder="you@example.com">
+                </div>
+                 <div class="input-group">
+                    <label>Password</label>
+                    <input type="password" id="signup-password" placeholder="••••••••">
+                </div>
+                <div class="input-group">
+                    <label data-lang-key="mobile">Mobile Number</label>
+                    <input type="tel" id="signup-mobile" placeholder="+91 ...">
+                </div>
+                 <div class="input-group">
+                    <label data-lang-key="barId">Bar Council ID</label>
+                    <input type="text" id="signup-bar-id" placeholder="e.g., MAH/1234/2015">
+                </div>
+                <button class="btn primary" onclick="handleSignup()">Sign Up</button>
+            </div>
+        </section>
+
+
+        <!-- SCREEN: DASHBOARD -->
+        <section id="screen-dashboard" class="screen">
+            <div class="screen-content">
+                <h1 class="greeting" id="dashboard-greeting"></h1>
+                <h2 class="section-title" data-lang-key="todaysHearings">Today's Hearings</h2>
+                <div class="card hearing-card">
+                    <div class="time-info">
+                        <div class="time-bar"></div>
+                        <div>
+                            <div>10:30 AM</div>
+                            <div style="color: var(--text-secondary);">State of Maharashtra vs. Anil Sharma</div>
+                        </div>
+                    </div>
+                    <div><span data-lang-key="courtroom">Courtroom</span> No. 4B</div>
+                </div>
+                 <div class="card hearing-card">
+                    <div class="time-info">
+                        <div class="time-bar" style="background-color: var(--gold-accent);"></div>
+                        <div>
+                            <div>02:15 PM</div>
+                            <div style="color: var(--text-secondary);">ABC Corp vs. XYZ Industries</div>
+                        </div>
+                    </div>
+                    <div><span data-lang-key="courtroom">Courtroom</span> No. 11A</div>
+                </div>
+
+                <h2 class="section-title" data-lang-key="upcomingDeadlines">Upcoming Deadlines (Next 7 Days)</h2>
+                <div class="card deadline-item">
+                    <div>File Vakalatnama - Sharma Case</div>
+                    <div class="due-date urgent"><span data-lang-key="due">Due</span>: <span data-lang-key="tomorrow">Tomorrow</span></div>
+                </div>
+                <div class="card deadline-item">
+                    <div>Submit Written Arguments - ABC Corp</div>
+                    <div class="due-date"><span data-lang-key="due">Due</span>: in 3 days</div>
+                </div>
+            </div>
+            <div class="fab" onclick="toggleBottomSheet('add-menu', true)">+</div>
+        </section>
+
+        <!-- SCREEN: ALL CASES -->
+        <section id="screen-all-cases" class="screen">
+             <div class="screen-header">
+                <h1 class="title" data-lang-key="allCases">All Cases</h1>
+                <span class="icon" style="font-size:24px;">🔍</span>
+            </div>
+            <div class="screen-content">
+                <div class="card card-clickable" onclick="goToScreen('case-details')">
+                    <strong>State of Maharashtra vs. Anil Sharma</strong>
+                    <span class="case-info-detail">CR/2025/5981 • Bail Hearing</span>
+                    <span class="case-info-detail"><strong><span data-lang-key="nextHearing">Next Hearing</span>:</strong> 03 Oct 2025 - Thane Sessions Court, Room 4B</span>
+                </div>
+                 <div class="card card-clickable" onclick="goToScreen('case-details')">
+                    <strong>ABC Corp vs. XYZ Industries</strong>
+                     <span class="case-info-detail">COM/2024/123 • Evidence Submission</span>
+                     <span class="case-info-detail"><strong><span data-lang-key="nextHearing">Next Hearing</span>:</strong> 05 Oct 2025 - Bombay High Court, Room 11A</span>
+                </div>
+                <div class="card card-clickable" onclick="goToScreen('case-details')">
+                    <strong>P. Verma vs. S. Gupta</strong>
+                     <span class="case-info-detail">CIVIL/2023/987 • Property Dispute</span>
+                     <span class="case-info-detail"><strong><span data-lang-key="nextHearing">Next Hearing</span>:</strong> 08 Oct 2025 - Pune Civil Court, Room 2</span>
+                </div>
+            </div>
+        </section>
+        
+        <!-- NEW KILLER FEATURE: WAR ROOM -->
+        <section id="screen-war-room" class="screen">
+            <div class="screen-header" style="background: linear-gradient(to right, #1a1a1a, #2a0a0a); border-bottom: 1px solid #ef4444;">
+                <button class="btn-sm" onclick="goBack()" data-lang-key="back">Back</button>
+                <h1 class="title" style="color: #ef4444;">⚔️ War Room</h1>
+                <div style="width: 50px;"></div>
+            </div>
+            <div class="screen-content">
+                <div class="card" style="border: 1px solid #ef4444;">
+                    <h3 style="color: #ef4444; margin-bottom: 8px;">Simulate Opposing Counsel</h3>
+                    <p style="color: var(--text-secondary); font-size: 14px; margin-bottom: 16px;">
+                        AI will adopt the persona of a ruthless opposition lawyer to find weaknesses in your case *before* you go to court.
+                    </p>
+                    
+                    <div class="input-group">
+                        <label>Select Case Context</label>
+                        <select id="war-room-case-select">
+                            <option value="sharma">State of Maharashtra vs. Anil Sharma</option>
+                            <option value="abc">ABC Corp vs. XYZ Industries</option>
+                        </select>
+                    </div>
+
+                    <div class="input-group">
+                        <label>Paste Your Main Argument / Petition Draft</label>
+                        <!-- UPDATED: Increased rows to 12 and added min-height for better usability -->
+                        <textarea id="war-room-input" rows="12" style="min-height: 250px; resize: vertical;" placeholder="Paste your draft argument here. The AI will attack it..."></textarea>
+                    </div>
+
+                    <button class="btn" style="background-color: #ef4444; color: white; border: none;" onclick="runWarRoomSimulation()">
+                        ⚔️ Run Adversarial Simulation
+                    </button>
+                </div>
+
+                <div id="war-room-results" style="display: none;">
+                    <h3 class="section-title" style="color: #ef4444;">Opposition Strategy Report</h3>
+                    
+                    <!-- Vulnerabilities -->
+                    <div class="card">
+                        <h4 style="color: #f59e0b; margin-bottom: 8px;">⚠️ Critical Vulnerabilities</h4>
+                        <div id="war-room-weaknesses" style="font-size: 14px; line-height: 1.5;"></div>
+                    </div>
+
+                    <!-- Likely Attacks -->
+                    <div class="card">
+                        <h4 style="color: #ef4444; margin-bottom: 8px;">🔥 Likely Opposing Arguments</h4>
+                        <div id="war-room-attacks" style="font-size: 14px; line-height: 1.5;"></div>
+                    </div>
+
+                    <!-- Counter Moves -->
+                    <div class="card" style="border-color: #22c55e;">
+                        <h4 style="color: #22c55e; margin-bottom: 8px;">🛡️ Recommended Counter-Moves</h4>
+                        <div id="war-room-defense" style="font-size: 14px; line-height: 1.5;"></div>
+                    </div>
+                </div>
+                
+                <div id="war-room-loading" class="loading-placeholder" style="display: none;">
+                    <p>AI is analyzing case law...</p>
+                    <p>Constructing opposing arguments...</p>
+                    <p>Finding loop-holes in your draft...</p>
+                </div>
+            </div>
+        </section>
+        
+        <!-- SCREEN: CLIENT DETAILS -->
+        <section id="screen-client-details" class="screen">
+            <div class="screen-header">
+                <button class="btn-sm" onclick="goBack()" data-lang-key="back">Back</button>
+                <h1 class="title" data-lang-key="clientDetails">Client Details</h1>
+                <div style="width:50px;"></div>
+            </div>
+            <div class="screen-content">
+                <div id="client-info-card" class="card">
+                    <h2 id="client-name-details" style="font-size: 20px;"></h2>
+                    <p id="client-email-details" style="color: var(--text-secondary); margin-top: 4px;"></p>
+                </div>
+                <h3 class="section-title" data-lang-key="associatedCases">Associated Cases</h3>
+                <div id="client-cases-list"></div>
+            </div>
+        </section>
+
+        <!-- SCREEN: AI ASSISTANT -->
+        <section id="screen-ai-assistant" class="screen">
+            <div class="screen-header">
+                <h1 class="title" data-lang-key="aiAssistant">AI Legal Assistant</h1>
+            </div>
+            <div class="chat-container" id="chat-container">
+                 <div class="chat-message ai">
+                    <div class="chat-bubble" data-lang-key="aiWelcome">
+                        Hello! I am your AI Legal Assistant powered by Gemini. How can I help you today? You can ask me about legal precedents, drafting help, or case strategies.
+                    </div>
+                </div>
+            </div>
+            <form class="chat-input-form" id="chat-form">
+                <input type="text" id="chat-input" placeholder="Ask a legal question..." data-lang-key="askPlaceholder" required>
+                <button type="submit" data-lang-key="send">Send</button>
+            </form>
+        </section>
+
+        <!-- SCREEN: COLLABORATION -->
+        <section id="screen-collaboration" class="screen">
+            <div class="screen-header">
+                <h1 class="title" data-lang-key="caseWorkspace">Case Workspace</h1>
+                <button class="btn-sm primary" onclick="alert('Invite user flow would start here.')" data-lang-key="inviteMember">Invite Member</button>
+            </div>
+            <div class="screen-content">
+                <!-- Case Title -->
+                <h2 style="font-size: 18px; margin-bottom: 16px;">State of Maharashtra vs. Anil Sharma</h2>
+
+                <!-- Team Members Card -->
+                <h3 class="section-title" style="margin-top:0;" data-lang-key="teamMembers">Team Members</h3>
+                <div class="card">
+                    <p><strong>Sr. Adv. Desai</strong> (Lead Counsel)</p>
+                    <p style="color:var(--text-secondary)">Adv. Mehra (You)</p>
+                    <p style="color:var(--text-secondary)">Adv. Priya Singh (Junior)</p>
+                </div>
+
+                <!-- Shared Documents (Version Control) Card -->
+                <h3 class="section-title" data-lang-key="sharedDocuments">Shared Documents (Version Control)</h3>
+                <div class="card">
+                    <div>
+                        <p><strong>Bail_Application.pdf</strong></p>
+                        <p style="font-size: 12px; color: var(--gold-accent);">v2 - awaiting approval from Sr. Adv. Desai</p>
+                        <p style="font-size: 12px; color: var(--text-secondary); cursor:pointer;" onclick="alert('This would show the full version history and allow comparing documents.')">v1 - Uploaded by Adv. Priya Singh (21 Oct 2025)</p>
+                    </div>
+                    <hr style="border-color: var(--border-color); margin: 12px 0;">
+                    <div>
+                        <p><strong>Vakalatnama_Final.pdf</strong> <span style="color:var(--success); font-size: 12px;">(Approved)</span></p>
+                    </div>
+                </div>
+
+                <!-- Shared Tasks Card -->
+                <h3 class="section-title" data-lang-key="sharedTasks">Shared Tasks</h3>
+                <div class="card">
+                     <label style="display:flex; align-items:center; gap:10px; padding: 8px 0;"><input type="checkbox" checked> File Vakalatnama</label>
+                     <label style="display:flex; align-items:center; gap:10px; padding: 8px 0;"><input type="checkbox"> Research precedents for alibi defense (Assigned to: Priya)</label>
+                     <label style="display:flex; align-items:center; gap:10px; padding: 8px 0;"><input type="checkbox"> Draft written arguments</label>
+                </div>
+
+                 <!-- Team Chat -->
+                <h3 class="section-title" data-lang-key="teamChat">Team Chat</h3>
+                <div class="card">
+                    <div class="chat-message user" style="margin-bottom: 8px;">
+                        <div class="chat-bubble" style="max-width: 100%;">Priya, please find the latest precedents on Section 302 IPC. We need it by EOD.</div>
+                    </div>
+                    <div class="chat-message ai" style="margin-bottom: 8px;">
+                        <div class="chat-bubble" style="max-width: 100%; background-color: var(--bg-tertiary);">On it, sir. Will upload the research note here.</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SCREEN: NEWS -->
+        <section id="screen-news" class="screen">
+             <div class="screen-header">
+                <h1 class="title" data-lang-key="legalNews">Legal News</h1>
+                <button class="btn-sm" onclick="fetchNews(true)">🔄</button> <!-- Refresh Button -->
+            </div>
+            <div class="screen-content" id="news-content-area">
+                <!-- News items will be loaded here by JavaScript -->
+                 <div class="loading-placeholder" id="news-loading" data-lang-key="loadingNews">
+                    Fetching latest legal news...
+                </div>
+            </div>
+        </section>
+
+        <!-- SCREEN: SETTINGS (REDESIGNED) -->
+        <section id="screen-settings" class="screen">
+            <div class="screen-content" style="padding-top: 0;">
+                 <!-- New Profile Header -->
+                <div class="profile-header">
+                    <div class="profile-pic">AM</div>
+                    <h1 class="profile-name">Adv. Mehra</h1>
+                    <p class="profile-email">adv.mehra@example.com</p>
+                </div>
+    
+                <div class="menu-list" style="margin-top: 24px;">
+                    <div class="menu-list-item" onclick="goToScreen('settings-profile')">
+                        <span class="icon">👤</span>
+                        <div class="text-content">
+                            <div class="title" data-lang-key="profile">Profile & Stats</div>
+                        </div>
+                        <span class="chevron">›</span>
+                    </div>
+                    <div class="menu-list-item" onclick="goToScreen('settings-notifications')">
+                        <span class="icon">🔔</span>
+                        <div class="text-content">
+                            <div class="title" data-lang-key="notifications">Notifications</div>
+                        </div>
+                        <span class="chevron">›</span>
+                    </div>
+                    <div class="menu-list-item" onclick="goToScreen('settings-subscription')">
+                        <span class="icon">💳</span>
+                        <div class="text-content">
+                            <div class="title" data-lang-key="subscription">Subscription</div>
+                        </div>
+                        <span class="chevron">›</span>
+                    </div>
+                    <div class="menu-list-item" onclick="goToScreen('settings-language')">
+                        <span class="icon">🌐</span>
+                        <div class="text-content">
+                            <div class="title" data-lang-key="language">Language</div>
+                        </div>
+                        <span class="chevron">›</span>
+                    </div>
+                    <div class="menu-list-item" style="margin-top: 32px; border-color: var(--danger); color: var(--danger);" onclick="logout()">
+                        <span class="icon">🚪</span>
+                        <div class="text-content">
+                            <div class="title" data-lang-key="logout">Log Out</div>
+                        </div>
+                        <span class="chevron">›</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SCREEN: CASE DETAILS -->
+        <section id="screen-case-details" class="screen">
+            <div class="screen-header">
+                <button class="btn-sm" onclick="goBack()" data-lang-key="back">Back</button>
+                <h1 class="title" data-lang-key="caseDetails">Case Details</h1>
+                <button class="btn btn-sm primary" onclick="toggleBottomSheet('generate-draft-menu', true)" data-lang-key="generateDraft">Generate Draft</button>
+            </div>
+            <div style="padding: 0 16px;">
+                <h2 style="font-size: 18px; margin-top: 8px;">State of Maharashtra vs. Anil Sharma</h2>
+            </div>
+            <div class="tab-nav" id="case-details-tabs">
+                <div class="tab-item active" data-tab="timeline" data-lang-key="tabTimeline">Timeline</div>
+                <div class="tab-item" data-tab="ai-insights" data-lang-key="tabInsights">AI Insights</div>
+                <div class="tab-item" data-tab="billing" data-lang-key="tabBilling">Billing</div>
+                <div class="tab-item" data-tab="documents" data-lang-key="tabDocuments">Documents</div>
+            </div>
+            <div class="screen-content" style="padding-top: 0;">
+                <div id="tab-timeline" class="tab-content active">
+                    <div class="card"><strong><span data-lang-key="nextHearing">Next Hearing</span>:</strong> 03 Oct 2025</div>
+                    <div class="card"><strong>25 September 2025:</strong> Filed Vakalatnama</div>
+                    <div class="card"><strong>20 September 2025:</strong> Document Scan (Notice)</div>
+                    <div class="card"><strong>18 September 2025:</strong> Case Assigned</div>
+                </div>
+                 <div id="tab-ai-insights" class="tab-content">
+                    <h3 class="section-title" style="margin-top:0;" data-lang-key="caseStrength">Case Strength Analysis</h3>
+                    <div class="card">
+                        <ul class="insight-list">
+                            <li class="strength"><strong>Strength:</strong> Strong alibi for the client at the time of the incident.</li>
+                            <li class="strength"><strong>Strength:</strong> Inconsistencies in the primary witness statement.</li>
+                            <li class="weakness"><strong>Weakness:</strong> Lack of physical evidence to corroborate the alibi.</li>
+                        </ul>
+                    </div>
+                    <h3 class="section-title" data-lang-key="crossExam">Suggested Cross-Examination Questions</h3>
+                     <div class="card">
+                        <ul class="insight-list">
+                            <li>To Witness 1: "Can you confirm the exact time you saw the accused? How far were you?"</li>
+                            <li>To Investigating Officer: "What steps were taken to verify the alibi provided by my client on the day of the arrest?"</li>
+                        </ul>
+                    </div>
+                </div>
+                 <div id="tab-billing" class="tab-content">
+                     <div class="card stats-grid">
+                         <div class="stat-item">
+                            <div class="value">₹7,500</div>
+                            <div class="label" data-lang-key="totalBilled">Total Billed</div>
+                         </div>
+                         <div class="stat-item">
+                            <div class="value" style="color: var(--gold-accent);">₹2,500</div>
+                            <div class="label" data-lang-key="unpaid">Unpaid</div>
+                         </div>
+                     </div>
+                     <div class="card">
+                         <div class="billing-item">
+                             <span>Drafted Vakalatnama: 1 hr</span>
+                             <span class="status-badge paid" data-lang-key="paid">Paid</span>
+                         </div>
+                         <hr style="border-color: var(--border-color); margin: 8px 0;">
+                         <div class="billing-item">
+                             <span>Client Call: 0.5 hrs</span>
+                             <span class="status-badge paid" data-lang-key="paid">Paid</span>
+                         </div>
+                         <hr style="border-color: var(--border-color); margin: 8px 0;">
+                         <div class="billing-item">
+                            <span>Initial Consultation: 1 hr</span>
+                            <span class="status-badge unpaid" data-lang-key="unpaidStatus">Unpaid</span>
+                         </div>
+                     </div>
+                     <button class="btn primary" onclick="goToScreen('invoice-preview')" data-lang-key="generateInvoice">Generate Invoice</button>
+                </div>
+                 <div id="tab-documents" class="tab-content">
+                    <div class="card">
+                        <p><strong>Vakalatnama.pdf</strong> (Uploaded: 25 Sep 2025)</p>
+                        <p style="margin-top: 8px;"><strong>Notice_Scanned.jpg</strong> (Uploaded: 20 Sep 2025)</p>
+                        <p style="margin-top: 8px;"><strong>Charge_Sheet.pdf</strong> (Uploaded: 18 Sep 2025)</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SUB-SCREENS for SETTINGS -->
+        <section id="screen-settings-profile" class="screen">
+            <div class="screen-header">
+                <button class="btn-sm" onclick="goToScreen('settings')" data-lang-key="back">Back</button>
+                <h1 class="title" data-lang-key="profile">Profile</h1>
+                <div style="width: 50px;"></div>
+            </div>
+            <div class="screen-content">
+                <div class="input-group">
+                    <label data-lang-key="fullName">Full Name</label>
+                    <input type="text" id="profile-name" value="Adv. Mehra">
+                </div>
+                <div class="input-group">
+                    <label data-lang-key="mobile">Mobile Number</label>
+                    <input type="tel" id="profile-mobile" value="+91 98765 43210">
+                </div>
+                <div class="input-group">
+                    <label data-lang-key="emailAddress">Email Address</label>
+                    <input type="email" id="profile-email" value="adv.mehra@example.com" disabled>
+                </div>
+                <div class="input-group">
+                    <label data-lang-key="address">Address</label>
+                    <textarea id="profile-address" rows="3">123, Law Chambers, Fort, Mumbai, Maharashtra</textarea>
+                </div>
+                 <div class="input-group">
+                    <label data-lang-key="degrees">Degrees</label>
+                    <div id="degrees-container">
+                        <div class="degree-input-container">
+                            <input type="text" class="degree-input" value="LLB">
+                        </div>
+                         <div class="degree-input-container">
+                            <input type="text" class="degree-input" value="B.Com">
+                        </div>
+                    </div>
+                     <button class="btn-sm" onclick="addDegreeInput()" style="margin-top: 8px;" data-lang-key="addDegree">Add Degree</button>
+                </div>
+                 <div class="input-group">
+                    <label data-lang-key="barId">Bar Council ID</label>
+                    <input type="text" id="profile-bar-id" value="MAH/1234/2015">
+                </div>
+                <h3 class="section-title" data-lang-key="statistics">Statistics</h3>
+                <div class="card stats-grid">
+                    <div class="stat-item">
+                        <div class="value">152</div>
+                        <div class="label" data-lang-key="casesFought">Cases Fought</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="value">85%</div>
+                        <div class="label" data-lang-key="successRate">Success Rate (Sim.)</div>
+                    </div>
+                </div>
+                <button class="btn primary" onclick="saveProfile()" data-lang-key="saveChanges">Save Changes</button>
+            </div>
+        </section>
+        <section id="screen-settings-notifications" class="screen">
+            <div class="screen-header">
+                <button class="btn-sm" onclick="goToScreen('settings')" data-lang-key="back">Back</button>
+                <h1 class="title" data-lang-key="notifications">Notifications</h1>
+                <div style="width: 50px;"></div>
+            </div>
+            <div class="screen-content">
+                <div class="card">
+                    <label class="toggle-switch">
+                        <span data-lang-key="hearingReminders">Hearing Reminders</span>
+                        <input type="checkbox" checked><span class="slider"></span>
+                    </label>
+                    <hr style="border-color: var(--border-color); margin: 8px 0;">
+                    <label class="toggle-switch">
+                        <span data-lang-key="deadlineAlerts">Filing Deadline Alerts</span>
+                        <input type="checkbox" checked><span class="slider"></span>
+                    </label>
+                     <hr style="border-color: var(--border-color); margin: 8px 0;">
+                    <label class="toggle-switch">
+                        <span data-lang-key="clientMessages">New Client Messages</span>
+                        <input type="checkbox"><span class="slider"></span>
+                    </label>
+                </div>
+                <div class="card">
+                    <h4 class="section-title" style="margin-top:0;" data-lang-key="reminderTiming">Reminder Timing</h4>
+                    <div class="input-group">
+                        <label data-lang-key="hearingReminders">Hearing Reminders</label>
+                        <select>
+                            <option>1 Day Before</option>
+                            <option selected>2 Hours Before</option>
+                            <option>1 Hour Before</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label data-lang-key="deadlineAlerts">Filing Deadline Alerts</label>
+                        <select>
+                            <option>3 Days Before</option>
+                            <option selected>1 Day Before</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <section id="screen-settings-subscription" class="screen">
+            <div class="screen-header">
+                <button class="btn-sm" onclick="goToScreen('settings')" data-lang-key="back">Back</button>
+                <h1 class="title" data-lang-key="subscription">Subscription</h1>
+                <div style="width: 50px;"></div>
+            </div>
+            <div class="screen-content">
+                <div class="card">
+                    <p style="color:var(--text-secondary)" data-lang-key="currentPlan">Current Plan</p>
+                    <p style="font-size: 20px; font-weight: 600;">Vakeel Pro (Active)</p>
+                    <p id="subscription-renewal-info" style="margin-top: 8px; color: var(--gold-accent);"></p>
+                </div>
+                <h3 class="section-title" data-lang-key="choosePlan">Choose a new plan</h3>
+                <div class="subscription-plans">
+                    <div class="card plan-card card-clickable" onclick="selectSubscriptionPlan('Monthly', '₹199')">
+                        <h4 data-lang-key="monthly">Monthly</h4>
+                        <p style="font-size: 24px; font-weight: 700;">₹199</p>
+                    </div>
+                     <div class="card plan-card card-clickable" onclick="selectSubscriptionPlan('Quarterly', '₹399')">
+                        <h4 data-lang-key="quarterly">Quarterly (3 Months)</h4>
+                        <p style="font-size: 24px; font-weight: 700;">₹399</p>
+                    </div>
+                     <div class="card plan-card recommended card-clickable" onclick="selectSubscriptionPlan('Yearly', '₹999')">
+                         <div class="badge" data-lang-key="bestValue">Best Value</div>
+                        <h4 data-lang-key="yearly">Yearly</h4>
+                        <p style="font-size: 24px; font-weight: 700;">₹999</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <section id="screen-settings-language" class="screen">
+            <div class="screen-header">
+                <button class="btn-sm" onclick="goToScreen('settings')" data-lang-key="back">Back</button>
+                <h1 class="title" data-lang-key="language">Language</h1>
+                <div style="width: 50px;"></div>
+            </div>
+            <div class="screen-content">
+                <div class="card" id="language-selection-card">
+                    <label style="display:flex; align-items:center; gap:10px; padding: 8px 0;"><input type="radio" name="language" value="en" checked> English</label>
+                    <label style="display:flex; align-items:center; gap:10px; padding: 8px 0;"><input type="radio" name="language" value="hi"> हिन्दी (Hindi)</label>
+                    <label style="display:flex; align-items:center; gap:10px; padding: 8px 0;"><input type="radio" name="language" value="mr"> मराठी (Marathi)</label>
+                    <label style="display:flex; align-items:center; gap:10px; padding: 8px 0;"><input type="radio" name="language" value="gu"> ગુજરાતી (Gujarati)</label>
+                    <label style="display:flex; align-items:center; gap:10px; padding: 8px 0;"><input type="radio" name="language" value="pa"> ਪੰਜਾਬੀ (Punjabi)</label>
+                    <label style="display:flex; align-items:center; gap:10px; padding: 8px 0;"><input type="radio" name="language" value="ta"> தமிழ் (Tamil)</label>
+                    <label style="display:flex; align-items:center; gap:10px; padding: 8px 0;"><input type="radio" name="language" value="te"> తెలుగు (Telugu)</label>
+                    <label style="display:flex; align-items:center; gap:10px; padding: 8px 0;"><input type="radio" name="language" value="ml"> മലയാളം (Malayalam)</label>
+                    <label style="display:flex; align-items:center; gap:10px; padding: 8px 0;"><input type="radio" name="language" value="kn"> ಕನ್ನಡ (Kannada)</label>
+                    <label style="display:flex; align-items:center; gap:10px; padding: 8px 0;"><input type="radio" name="language" value="bn"> বাংলা (Bengali)</label>
+                    <label style="display:flex; align-items:center; gap:10px; padding: 8px 0;"><input type="radio" name="language" value="or"> ଓଡ଼ିଆ (Odia)</label>
+                    <label style="display:flex; align-items:center; gap:10px; padding: 8px 0;"><input type="radio" name="language" value="as"> অসমীয়া (Assamese)</label>
+                </div>
+                 <button class="btn primary" onclick="saveAndApplyLanguage()" data-lang-key="saveLanguage">Save Language</button>
+            </div>
+        </section>
+
+        <!-- REVIEW & CONFIRM SCREEN -->
+        <section id="screen-review-confirm" class="screen">
+            <div class="screen-header">
+                 <button class="btn-sm" onclick="goBack()" data-lang-key="back">Back</button>
+                <h1 class="title" data-lang-key="reviewConfirm">Review & Confirm</h1>
+                <div style="width:50px;"></div>
+            </div>
+            <div class="screen-content">
+                <div class="card">
+                    <div class="input-group">
+                        <label data-lang-key="caseTitle">Case Title</label>
+                        <input type="text" id="review-case-title" value="State of Maharashtra vs. Anil Sharma">
+                    </div>
+                     <div class="input-group">
+                        <label data-lang-key="caseNumber">Case Number</label>
+                        <input type="text" id="review-case-number" value="CR/2025/5981">
+                    </div>
+                     <div class="input-group">
+                        <label data-lang-key="courtName">Court Name</label>
+                        <input type="text" id="review-court-name" value="Thane Sessions Court">
+                    </div>
+                     <div class="input-group">
+                        <label data-lang-key="nextHearingDate">Next Hearing Date (AI Suggested)</label>
+                        <input type="text" value="October 3, 2025" style="border-color: var(--gold-accent); border-width: 2px;">
+                    </div>
+                </div>
+                <button class="btn primary" onclick="goToScreen('case-details')" data-lang-key="confirmAdd">Confirm & Add to Cases</button>
+            </div>
+        </section>
+        
+        <!-- INVOICE PREVIEW SCREEN -->
+        <section id="screen-invoice-preview" class="screen">
+             <div class="screen-header">
+                 <button class="btn-sm" onclick="goBack()" data-lang-key="back">Back</button>
+                <h1 class="title" data-lang-key="invoicePreview">Invoice Preview</h1>
+                <div style="width:50px;"></div>
+            </div>
+            <div class="screen-content">
+                <div id="invoice-preview-content">
+                    <h3>Invoice</h3>
+                    <p><strong>From:</strong> Adv. Mehra</p>
+                    <p><strong>To:</strong> Anil Sharma</p>
+                    <hr style="margin: 10px 0;">
+                    <p><strong>Case:</strong> State of Maharashtra vs. Anil Sharma</p>
+                    <p><strong>Date:</strong> October 2, 2025</p>
+                    <hr style="margin: 10px 0;">
+                    <p>Drafted Vakalatnama: 1 hr</p>
+                    <p>Client Call: 0.5 hrs</p>
+                    <p>Initial Consultation: 1 hr</p>
+                    <hr style="margin: 10px 0;">
+                    <p><strong>Total Hours:</strong> 2.5 hrs</p>
+                    <p><strong>Total Amount:</strong> ₹7500</p>
+                </div>
+                <button class="btn primary" style="margin-top: 16px;" onclick="downloadInvoice()" data-lang-key="downloadPdf">Download PDF</button>
+            </div>
+        </section>
+        
+        <!-- CONTRACT ANALYSIS SCREEN -->
+        <section id="screen-contract-analysis" class="screen">
+            <div class="screen-header">
+                 <button class="btn-sm" onclick="goBack()" data-lang-key="back">Back</button>
+                <h1 class="title" data-lang-key="contractAnalysis">Contract Analysis</h1>
+                <div style="width:50px;"></div>
+            </div>
+            <div class="screen-content">
+                 <div class="card">
+                     <div id="contract-text-display" style="white-space: pre-wrap; max-height: 200px; overflow-y: auto;"></div>
+                 </div>
+                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 16px;">
+                     <button class="btn primary" onclick="analyzeContract()" data-lang-key="analyzeContract">Analyze for Red Flags</button>
+                     <label class="toggle-switch" style="padding:0; margin-left: 16px;">
+                        <span>Clean</span>
+                        <input type="checkbox" id="simulate-clean-contract-toggle"><span class="slider"></span>
+                    </label>
+                 </div>
+                 <div id="analysis-results-container"></div>
+            </div>
+        </section>
+
+
+        <!-- Bottom Navigation Bar -->
+        <nav class="bottom-nav" id="main-nav">
+            <div class="nav-item active" data-screen="dashboard">
+                <span class="icon">🏠</span>
+                <span class="label" data-lang-key="navHome">Home</span>
+            </div>
+            <div class="nav-item" data-screen="all-cases">
+                <span class="icon">📁</span>
+                <span class="label" data-lang-key="navCases">Cases</span>
+            </div>
+            <!-- REPLACED CLIENTS WITH WAR ROOM FOR DEMO -->
+            <div class="nav-item" data-screen="war-room">
+                <span class="icon" style="color: #ef4444;">⚔️</span>
+                <span class="label" style="color: #ef4444;">War Room</span>
+            </div>
+             <div class="nav-item" data-screen="ai-assistant">
+                <span class="icon">✨</span>
+                <span class="label" data-lang-key="navAssistant">Assistant</span>
+            </div>
+            <div class="nav-item" data-screen="collaboration">
+                <span class="icon">🤝</span>
+                <span class="label" data-lang-key="navTeam">Team</span>
+            </div>
+             <div class="nav-item" data-screen="news"> <!-- News Icon Added -->
+                <span class="icon">📰</span>
+                <span class="label" data-lang-key="navNews">News</span>
+            </div>
+            <div class="nav-item" data-screen="settings">
+                <span class="icon">⚙️</span>
+                <span class="label" data-lang-key="navSettings">Settings</span>
+            </div>
+        </nav>
+    </div>
+
+    <!-- Hidden file input -->
+    <input type="file" id="file-upload-input" style="display: none;" accept=".pdf, image/*">
+
+    <!-- Bottom Sheet Menus -->
+    <div id="add-menu-backdrop" class="bottom-sheet-backdrop" onclick="toggleBottomSheet('add-menu', false)"></div>
+    <div id="add-menu" class="bottom-sheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-option" onclick="handleScanDocument()">
+            <span class="icon">📷</span>
+            <span data-lang-key="scanDoc">Scan Document</span>
+        </div>
+        <div class="sheet-option" onclick="triggerFileUpload()">
+            <span class="icon">📄</span>
+            <span data-lang-key="uploadDoc">Upload PDF/Image</span>
+        </div>
+        <div class="sheet-option" onclick="goToContractAnalysis()">
+            <span class="icon">🚩</span>
+            <span data-lang-key="analyzeContractMenu">Analyze Contract</span>
+        </div>
+        <div class="sheet-option" onclick="alert('Manual entry form would open here.')">
+            <span class="icon">✍️</span>
+            <span data-lang-key="manualEntry">Enter Manually</span>
+        </div>
+    </div>
+    
+    <div id="generate-draft-menu-backdrop" class="bottom-sheet-backdrop" onclick="toggleBottomSheet('generate-draft-menu', false)"></div>
+    <div id="generate-draft-menu" class="bottom-sheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-option" onclick="generateAndDownloadPdf('Vakalatnama')">
+            <span>Vakalatnama</span>
+        </div>
+         <div class="sheet-option" onclick="generateAndDownloadPdf('Affidavit')">
+            <span>Affidavit</span>
+        </div>
+        <div class="sheet-option" onclick="generateAndDownloadPdf('Bail Application')">
+            <span>Bail Application</span>
+        </div>
+    </div>
+    
+    <div id="payment-method-menu-backdrop" class="bottom-sheet-backdrop" onclick="toggleBottomSheet('payment-method-menu', false)"></div>
+    <div id="payment-method-menu" class="bottom-sheet">
+        <div class="sheet-handle"></div>
+        <h3 class="sheet-title" data-lang-key="addPaymentMethod">Add Payment Method</h3>
+        <div class="sheet-option" onclick="processPayment('GPay')">
+            <span class="icon">🇬</span>
+            <span>GPay</span>
+        </div>
+        <div class="sheet-option" onclick="processPayment('Paytm')">
+            <span class="icon" style="color: #00baf2;">🇵</span>
+            <span>Paytm</span>
+        </div>
+        <div class="sheet-option" onclick="processPayment('NetBanking')">
+            <span class="icon">🏦</span>
+            <span data-lang-key="netbanking">NetBanking</span>
+        </div>
+    </div>
+
+    <script>
+        const { jsPDF } = window.jspdf;
+        let screenHistory = ['login'];
+        let currentScreen = 'login';
+        let selectedPlan = {};
+        const GEMINI_API_KEY = "AIzaSyDBw52E3fM50-KYGbEGVA-fWCKAMxpULbo"; 
+        let newsCache = null; // Cache for news items
+
+        // --- Translation Data ---
+        const translations = {
+            en: {
+                appName: "Vakeel-AI",
+                tagline: "Your Intelligent Legal Partner",
+                loginGoogle: "Continue with Google",
+                loginEmail: "Continue with Email",
+                greeting: "Good evening, Adv. Mehra",
+                todaysHearings: "Today's Hearings",
+                courtroom: "Courtroom",
+                upcomingDeadlines: "Upcoming Deadlines (Next 7 Days)",
+                due: "Due",
+                tomorrow: "Tomorrow",
+                allCases: "All Cases",
+                nextHearing: "Next Hearing",
+                clients: "Clients",
+                clientDetails: "Client Details",
+                associatedCases: "Associated Cases",
+                aiAssistant: "AI Legal Assistant",
+                aiWelcome: "Hello! I am your AI Legal Assistant powered by Gemini. How can I help you today? You can ask me about legal precedents, drafting help, or case strategies.",
+                askPlaceholder: "Ask a legal question...",
+                send: "Send",
+                settings: "Settings",
+                profile: "Profile & Stats",
+                profileSub: "Manage your details",
+                notifications: "Notifications",
+                notificationsSub: "Hearing alerts, reminders",
+                subscription: "Subscription",
+                subscriptionSub: "Plan, invoices",
+                language: "Language",
+                languageSub: "Includes Regional Language Support",
+                logout: "Log Out",
+                back: "Back",
+                caseDetails: "Case Details",
+                generateDraft: "Generate Draft",
+                tabTimeline: "Timeline",
+                tabInsights: "AI Insights",
+                tabBilling: "Billing",
+                tabDocuments: "Documents",
+                readinessKit: "Courtroom Readiness Kit",
+                suggestedPrecedents: "Suggested Precedents",
+                caseStrength: "Case Strength Analysis",
+                crossExam: "Suggested Cross-Examination Questions",
+                totalBilled: "Total Billed",
+                unpaid: "Unpaid",
+                paid: "Paid",
+                unpaidStatus: "Unpaid",
+                generateInvoice: "Generate Invoice",
+                fullName: "Full Name",
+                emailAddress: "Email Address",
+                mobile: "Mobile Number",
+                address: "Address",
+                degrees: "Degrees",
+                addDegree: "Add Degree",
+                barId: "Bar Council ID",
+                statistics: "Statistics",
+                casesFought: "Cases Fought",
+                successRate: "Success Rate (Sim.)",
+                saveChanges: "Save Changes",
+                hearingReminders: "Hearing Reminders",
+                deadlineAlerts: "Filing Deadline Alerts",
+                clientMessages: "New Client Messages",
+                reminderTiming: "Reminder Timing",
+                currentPlan: "Current Plan",
+                choosePlan: "Choose a new plan",
+                monthly: "Monthly",
+                quarterly: "Quarterly (3 Months)",
+                yearly: "Yearly",
+                bestValue: "Best Value",
+                manageSub: "Manage Subscription",
+                saveLanguage: "Save Language",
+                reviewConfirm: "Review & Confirm",
+                caseTitle: "Case Title",
+                caseNumber: "Case Number",
+                courtName: "Court Name",
+                nextHearingDate: "Next Hearing Date (AI Suggested)",
+                confirmAdd: "Confirm & Add to Cases",
+                invoicePreview: "Invoice Preview",
+                downloadPdf: "Download PDF",
+                addPaymentMethod: "Add Payment Method",
+                netbanking: "NetBanking",
+                contractAnalysis: "Contract Analysis",
+                analyzeContract: "Analyze for Red Flags",
+                analyzeContractMenu: "Analyze Contract",
+                redFlagsFound: "Red Flags Found",
+                noRedFlags: "No significant red flags found. The contract appears balanced.",
+                analyzing: "Analyzing, please wait...",
+                redFlag1: "One-sided termination clause.",
+                redFlag1Desc: "This clause allows only Party B to terminate the agreement without cause, creating an unfair advantage.",
+                redFlag2: "Ambiguous liability cap.",
+                redFlag2Desc: "The term 'reasonable damages' is not clearly defined and could lead to disputes over the liability amount.",
+                navHome: "Home",
+                navCases: "Cases",
+                navClients: "Clients",
+                navAssistant: "Assistant",
+                navTeam: "Team",
+                navNews: "News", 
+                navSettings: "Settings",
+                scanDoc: "Scan Document",
+                uploadDoc: "Upload PDF/Image",
+                manualEntry: "Enter Manually",
+                caseWorkspace: "Case Workspace",
+                inviteMember: "Invite Member",
+                teamMembers: "Team Members",
+                sharedDocuments: "Shared Documents (Version Control)",
+                sharedTasks: "Shared Tasks",
+                teamChat: "Team Chat",
+                legalNews: "Legal News", 
+                loadingNews: "Fetching latest legal news...", 
+                readMore: "Read More", 
+                newsFetchError: "Could not fetch news. Please try again.", 
+                noNews: "No recent legal news found.", 
+            },
+             mr: { // Marathi translations... ADD NEWS RELATED KEYS HERE
+                appName: "वकील-एआय",
+                tagline: "तुमचा बुद्धिमान कायदेशीर भागीदार",
+                // ... (other keys)
+                navNews: "बातम्या",
+                legalNews: "कायदेशीर बातम्या",
+                loadingNews: "नवीनतम कायदेशीर बातम्या आणत आहे...",
+                readMore: "अधिक वाचा",
+                newsFetchError: "बातम्या आणता आल्या नाहीत. कृपया पुन्हा प्रयत्न करा.",
+                noNews: "अलीकडील कायदेशीर बातम्या आढळल्या नाहीत.",
+                // ... (rest of Marathi keys)
+            },
+            hi: { // Hindi translations... ADD NEWS RELATED KEYS HERE
+                appName: "वकील-एआई",
+                tagline: "आपका बुद्धिमान कानूनी साथी",
+                // ... (other keys)
+                navNews: "समाचार",
+                legalNews: "कानूनी समाचार",
+                loadingNews: "नवीनतम कानूनी समाचार प्राप्त हो रहे हैं...",
+                readMore: "और पढ़ें",
+                newsFetchError: "समाचार प्राप्त नहीं हो सके। कृपया पुनः प्रयास करें।",
+                noNews: "हाल ही में कोई कानूनी समाचार नहीं मिला।",
+                // ... (rest of Hindi keys)
+            }
+        };
+        
+        // --- Navigation Logic ---
+        function goToScreen(screenId) {
+            // Special handling for auth screens
+            if (['login', 'email-login', 'signup'].includes(screenId)) {
+                document.getElementById('main-nav').style.display = 'none';
+            } else {
+                document.getElementById('main-nav').style.display = 'flex';
+            }
+        
+            const screens = document.querySelectorAll('.screen');
+            screens.forEach(s => s.classList.remove('active'));
+            document.getElementById(`screen-${screenId}`).classList.add('active');
+            
+            const navItems = document.querySelectorAll('.nav-item');
+            navItems.forEach(item => {
+                item.classList.toggle('active', item.dataset.screen === screenId);
+            });
+
+            if (currentScreen !== screenId) {
+                // Simplified history management
+                if(!screenId.startsWith('settings-') && screenId !== 'invoice-preview' && screenId !== 'contract-analysis') {
+                   if(screenHistory[screenHistory.length - 1] !== screenId) {
+                       screenHistory.push(screenId);
+                   }
+                }
+                currentScreen = screenId;
+            }
+            
+            // Trigger news fetch if navigating to the news screen
+            if (screenId === 'news') {
+                 fetchNews(); // Fetch news if not already cached or first load
+            }
+            
+            if (screenId === 'settings-subscription') {
+                updateSubscriptionDetails();
+            }
+        }
+
+        function goBack() {
+             if (screenHistory.length > 1) {
+                screenHistory.pop(); 
+                const previousScreen = screenHistory[screenHistory.length - 1];
+                 // If going back to an auth screen, hide nav
+                if (['login', 'email-login', 'signup'].includes(previousScreen)) {
+                    document.getElementById('main-nav').style.display = 'none';
+                } else {
+                    document.getElementById('main-nav').style.display = 'flex';
+                }
+                
+                currentScreen = previousScreen; // Update currentScreen after popping
+
+                const screens = document.querySelectorAll('.screen');
+                screens.forEach(s => s.classList.remove('active'));
+                document.getElementById(`screen-${previousScreen}`).classList.add('active');
+
+                // Update nav item active state based on the actual previous screen
+                const navItems = document.querySelectorAll('.nav-item');
+                navItems.forEach(item => {
+                    item.classList.toggle('active', item.dataset.screen === previousScreen);
+                });
+                 // Fetch news again if going back to the news screen
+                if (previousScreen === 'news') {
+                    fetchNews(); // Refresh news if returning
+                }
+            }
+        }
+        
+        // --- Auth Flow ---
+        function login(method) {
+            let name = "Adv. Mehra"; // Default name
+            // Simulate login
+            document.getElementById('dashboard-greeting').textContent = `${translations[getCurrentLang()].greeting.split(',')[0]}, ${name}`; // Use translation + name
+            screenHistory = ['dashboard']; // Reset history on login
+            currentScreen = 'dashboard';
+            goToScreen('dashboard');
+        }
+        
+        function handleSignup() {
+            const name = document.getElementById('signup-name').value;
+            if (!name) {
+                alert("Please enter your full name.");
+                return;
+            }
+             document.getElementById('dashboard-greeting').textContent = `${translations[getCurrentLang()].greeting.split(',')[0]}, ${name}`;
+            screenHistory = ['dashboard']; // Reset history on signup
+             currentScreen = 'dashboard';
+            goToScreen('dashboard');
+        }
+
+        function logout() {
+            // Simulate logout
+            screenHistory = ['login']; // Reset history
+            currentScreen = 'login';
+            goToScreen('login');
+        }
+
+
+        // --- Bottom Nav Click Handler ---
+        document.getElementById('main-nav').addEventListener('click', function(e) {
+            const navItem = e.target.closest('.nav-item');
+            if (navItem && navItem.dataset.screen) {
+                goToScreen(navItem.dataset.screen);
+            }
+        });
+
+        // --- Bottom Sheet Logic ---
+        function toggleBottomSheet(sheetId, show) {
+            const sheet = document.getElementById(sheetId);
+            const backdrop = document.getElementById(`${sheetId}-backdrop`);
+            if (!sheet || !backdrop) return; // Add null check
+            if (show) {
+                sheet.classList.add('visible');
+                backdrop.classList.add('visible');
+            } else {
+                sheet.classList.remove('visible');
+                backdrop.classList.remove('visible');
+            }
+        }
+
+        function handleScanDocument() {
+            alert("Camera would open to scan a document. Simulating scan result...");
+            toggleBottomSheet('add-menu', false);
+            goToScreen('review-confirm');
+        }
+
+        // --- File Upload Logic ---
+        const fileInput = document.getElementById('file-upload-input');
+        function triggerFileUpload() {
+            fileInput.click();
+        }
+        fileInput.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (file) {
+                alert(`Selected file: ${file.name}. \nAI would now process this document...`);
+                toggleBottomSheet('add-menu', false);
+                goToScreen('review-confirm');
+            }
+        });
+        
+        // --- Contract Analysis Logic ---
+        const sampleContractText = `This Service Agreement is made between Party A and Party B.
+Party A agrees to provide marketing services.
+Party B agrees to pay a monthly fee of ₹50,000.
+This agreement shall commence on October 1, 2025.
+Party B may terminate this agreement at any time with 30 days notice. Party A may not terminate without cause.
+In case of breach, the liability of Party A shall not exceed the total fees paid in the preceding three months, excluding any claims for reasonable damages.
+All disputes shall be resolved via arbitration in Mumbai.`;
+
+        function goToContractAnalysis() {
+             const contractDisplay = document.getElementById('contract-text-display');
+             const analysisContainer = document.getElementById('analysis-results-container');
+             if(contractDisplay) contractDisplay.textContent = sampleContractText;
+             if(analysisContainer) analysisContainer.innerHTML = ''; // Clear previous results
+            toggleBottomSheet('add-menu', false);
+            goToScreen('contract-analysis');
+        }
+
+        function analyzeContract() {
+            const resultsContainer = document.getElementById('analysis-results-container');
+            const contractDisplay = document.getElementById('contract-text-display');
+            const isCleanToggle = document.getElementById('simulate-clean-contract-toggle');
+             if(!resultsContainer || !contractDisplay || !isCleanToggle) return; // Add null checks
+
+            const isClean = isCleanToggle.checked;
+            const currentLangData = translations[getCurrentLang()];
+
+            resultsContainer.innerHTML = `<div class="card"><p>${currentLangData.analyzing || 'Analyzing, please wait...'}</p></div>`;
+
+            setTimeout(() => {
+                if (isClean) {
+                    contractDisplay.textContent = sampleContractText; // Show original text
+                    resultsContainer.innerHTML = `<div class="card" style="border-color: var(--success);"><p>${currentLangData.noRedFlags || 'No significant red flags found.'}</p></div>`;
+                } else {
+                    // Highlight text
+                    let highlightedText = sampleContractText
+                        .replace('Party B may terminate this agreement at any time with 30 days notice. Party A may not terminate without cause.', '<span class="red-flag-highlight">Party B may terminate this agreement at any time with 30 days notice. Party A may not terminate without cause.</span>')
+                        .replace('reasonable damages', '<span class="red-flag-highlight">reasonable damages</span>');
+                    contractDisplay.innerHTML = highlightedText;
+                    
+                    // Display results
+                    resultsContainer.innerHTML = `
+                        <div class="card" style="border-color: var(--danger);">
+                            <h4 class="section-title" style="margin-top:0;" data-lang-key="redFlagsFound">${currentLangData.redFlagsFound || 'Red Flags Found'}</h4>
+                            <ul class="insight-list">
+                                <li>
+                                    <strong data-lang-key="redFlag1">${currentLangData.redFlag1 || 'One-sided termination clause.'}</strong>
+                                    <p style="color:var(--text-secondary);" data-lang-key="redFlag1Desc">${currentLangData.redFlag1Desc || 'Details about the clause...'}</p>
+                                </li>
+                                <li style="margin-top: 12px;">
+                                    <strong data-lang-key="redFlag2">${currentLangData.redFlag2 || 'Ambiguous liability cap.'}</strong>
+                                    <p style="color:var(--text-secondary);" data-lang-key="redFlag2Desc">${currentLangData.redFlag2Desc || 'Details about the cap...'}</p>
+                                </li>
+                            </ul>
+                        </div>
+                    `;
+                }
+            }, 1500);
+        }
+
+        // --- Generate PDF Draft Logic ---
+        function generateAndDownloadPdf(templateType) {
+            try {
+                const doc = new jsPDF();
+                const caseTitle = "State of Maharashtra vs. Anil Sharma"; // Example data
+                const caseNumber = "CR/2025/5981"; // Example data
+                
+                let content = ``;
+                if(templateType === 'Vakalatnama') {
+                    content = `IN THE COURT OF THE SESSIONS JUDGE, THANE\n\nCASE: ${caseTitle}\nNUMBER: ${caseNumber}\n\nI, Adv. Mehra, do hereby appear and plead on behalf of the accused, Anil Sharma...`;
+                } else if (templateType === 'Affidavit') {
+                    content = `BEFORE THE HON'BLE SESSIONS COURT AT THANE\n\nCASE: ${caseTitle}\nNUMBER: ${caseNumber}\n\nI, Anil Sharma, son of..., aged..., residing at..., do solemnly affirm and state as follows...`;
+                } else {
+                     content = `DRAFT FOR: ${templateType}\n\nCASE: ${caseTitle}\nNUMBER: ${caseNumber}\n\n[Content for ${templateType} would be generated here based on case data.]`;
+                }
+
+                doc.setFontSize(18);
+                doc.text(templateType, 10, 20);
+                doc.setFontSize(12);
+                doc.text(content, 10, 30, { maxWidth: 190 });
+                doc.save(`${templateType}_${caseNumber}.pdf`);
+            } catch (e) {
+                console.error("Error generating PDF:", e);
+                alert("Could not generate PDF.");
+            }
+            toggleBottomSheet('generate-draft-menu', false);
+        }
+        
+        // --- Invoice Logic ---
+        function downloadInvoice() {
+             try {
+                 const doc = new jsPDF();
+                 const invoiceContentEl = document.getElementById('invoice-preview-content');
+                 if(!invoiceContentEl) return;
+                 const invoiceContent = invoiceContentEl.innerText;
+                 doc.setFontSize(12);
+                 doc.text(invoiceContent, 10, 10, { maxWidth: 190 });
+                 doc.save(`Invoice_Anil_Sharma.pdf`);
+             } catch(e) {
+                 console.error("Error downloading invoice:", e);
+                 alert("Could not download invoice PDF.");
+             }
+        }
+
+        // --- Client Details Logic ---
+        function goToClientDetails(name, email, caseName) {
+            const nameEl = document.getElementById('client-name-details');
+            const emailEl = document.getElementById('client-email-details');
+            const casesListEl = document.getElementById('client-cases-list');
+
+            if(nameEl) nameEl.textContent = name;
+            if(emailEl) emailEl.textContent = email;
+            if(casesListEl) casesListEl.innerHTML = `<div class="card card-clickable" onclick="goToScreen('case-details')">${caseName}</div>`; // Simulate linking to the case
+            goToScreen('client-details');
+        }
+        
+        // --- Profile Logic ---
+        function addDegreeInput() {
+            const container = document.getElementById('degrees-container');
+            if(!container) return;
+            const newDiv = document.createElement('div');
+            newDiv.className = 'degree-input-container';
+            newDiv.innerHTML = `<input type="text" class="degree-input" placeholder="e.g., LLM">`;
+            container.appendChild(newDiv);
+        }
+
+        function saveProfile() {
+            // Get values safely
+            const name = document.getElementById('profile-name')?.value || 'N/A';
+            const mobile = document.getElementById('profile-mobile')?.value || 'N/A';
+            const address = document.getElementById('profile-address')?.value || 'N/A';
+            const barId = document.getElementById('profile-bar-id')?.value || 'N/A';
+            const degreeInputs = document.querySelectorAll('.degree-input');
+            let degrees = [];
+            degreeInputs.forEach(input => {
+                if(input.value) degrees.push(input.value)
+            });
+            
+            // Use alert for simplicity, replace with better UI later
+            alert(`Profile Saved!\nName: ${name}\nMobile: ${mobile}\nAddress: ${address}\nDegrees: ${degrees.join(', ')}\nBar ID: ${barId}`);
+            goToScreen('settings');
+        }
+        
+        // --- Subscription Details Logic ---
+        function selectSubscriptionPlan(name, price) {
+            selectedPlan = { name, price };
+            toggleBottomSheet('payment-method-menu', true);
+        }
+        
+        function processPayment(method) {
+            // Simulate payment processing
+            alert(`Processing payment for ${selectedPlan.name} plan (${selectedPlan.price}) via ${method}...`);
+            toggleBottomSheet('payment-method-menu', false);
+            // Optionally update UI to show new plan is active after "payment"
+        }
+
+        function updateSubscriptionDetails() {
+            const futureDate = new Date();
+            futureDate.setDate(futureDate.getDate() + 13); // Simulate 13 days left
+            
+            const today = new Date();
+            const diffTime = futureDate - today;
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            
+            const renewalInfoEl = document.getElementById('subscription-renewal-info');
+            if(!renewalInfoEl) return;
+            const lang = getCurrentLang();
+            
+            // Example basic localization for the date message
+            let text = `Your subscription expires in ${diffDays} days.`;
+            if(lang === 'mr') text = `तुमची वर्गणी ${diffDays} दिवसात कालबाह्य होईल.`;
+            if(lang === 'hi') text = `आपकी सदस्यता ${diffDays} दिनों में समाप्त हो जाएगी।`;
+
+            if (diffDays > 0) {
+                renewalInfoEl.textContent = text;
+            } else {
+                 renewalInfoEl.textContent = `Your subscription has expired.`; // Needs localization too
+            }
+        }
+        
+        // --- Case Details Tab Logic ---
+        const caseDetailsTabs = document.getElementById('case-details-tabs');
+        if(caseDetailsTabs) {
+            caseDetailsTabs.addEventListener('click', function(e){
+                const tabItem = e.target.closest('.tab-item');
+                if(tabItem){
+                    // Remove active class from all tabs & content within the specific case details screen
+                    this.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
+                    document.querySelectorAll('#screen-case-details .tab-content').forEach(c => c.classList.remove('active'));
+                    
+                    // Add active class to the clicked tab and corresponding content
+                    tabItem.classList.add('active');
+                    const contentEl = document.getElementById(`tab-${tabItem.dataset.tab}`);
+                    if (contentEl) contentEl.classList.add('active');
+                }
+            });
+        }
+        
+        // --- Language Switching Logic ---
+        function getCurrentLang() {
+            return localStorage.getItem('vakeel-lang') || 'en';
+        }
+
+        function applyLanguage(lang) {
+            if (!translations[lang]) lang = 'en'; // Default to English if lang not found
+            const currentLangData = translations[lang];
+            const defaultLangData = translations.en; // Fallback
+
+            document.querySelectorAll('[data-lang-key]').forEach(el => {
+                const key = el.dataset.langKey;
+                // Use translation for the current language, or fallback to English if key missing
+                const translation = currentLangData[key] || defaultLangData[key] || `[${key}]`; // Show key if missing everywhere
+                
+                if (el.placeholder) {
+                    el.placeholder = translation;
+                } else if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') {
+                     // Could set aria-label or title if needed for accessibility
+                } else {
+                    el.textContent = translation;
+                }
+            });
+            document.documentElement.lang = lang; // Set HTML lang attribute
+            
+            // Update static elements that might not have data-lang-key if needed
+             const greetingEl = document.getElementById('dashboard-greeting');
+             if (greetingEl && currentScreen === 'dashboard') { // Update only if on dashboard
+                 // This assumes a name is stored/fetched somewhere, using placeholder 'Adv. Mehra'
+                 const name = "Adv. Mehra"; // Replace with actual user name logic
+                 greetingEl.textContent = `${currentLangData.greeting.split(',')[0]}, ${name}`;
+             }
+        }
+        
+        function saveAndApplyLanguage() {
+            const selectedLangInput = document.querySelector('#language-selection-card input[name="language"]:checked');
+            if(!selectedLangInput) return;
+            const selectedLang = selectedLangInput.value;
+            localStorage.setItem('vakeel-lang', selectedLang);
+            applyLanguage(selectedLang);
+            alert("Language saved!"); // Use a better notification in a real app
+            goToScreen('settings');
+        }
+
+         // --- News Fetching Logic ---
+        async function fetchNews(forceRefresh = false) {
+            const newsContentArea = document.getElementById('news-content-area');
+            const loadingIndicator = document.getElementById('news-loading');
+            const currentLangData = translations[getCurrentLang()];
+
+             if (!newsContentArea || !loadingIndicator) return;
+
+             // Show loading indicator
+            loadingIndicator.style.display = 'block';
+            newsContentArea.innerHTML = ''; // Clear previous news
+            newsContentArea.appendChild(loadingIndicator); // Put loading back
+
+            // Use cache if available and not forcing refresh
+            if (newsCache && !forceRefresh) {
+                displayNews(newsCache);
+                return;
+            }
+
+            try {
+                // Strict, structured prompt for Gemini
+                const newsPrompt = `
+                    You are a legal news aggregator for Indian lawyers. 
+                    Search Google for the top 5 most important legal news stories in India from the last 48 hours.
+                    Focus strictly on: 
+                    1. Supreme Court and High Court judgments.
+                    2. New legislation or amendments (Parliament/Government).
+                    3. Bar Council of India notifications.
+                    
+                    Do NOT include general political news unless it is a specific legal case.
+                    
+                    For each item, return a JSON object with:
+                    - "headline": A professional, short headline.
+                    - "summary": A 2-sentence summary for a lawyer.
+                    - "sourceName": The name of the publisher (e.g., LiveLaw, Bar & Bench).
+                    - "sourceUrl": The direct link to the article.
+                    
+                    Return ONLY a raw JSON array of these objects. No markdown formatting, no "here is the news" text. Just the JSON.
+                `;
+
+                // Call Gemini using the existing function but adapting for structured response
+                const rawResponse = await callGeminiAPI_forNews(newsPrompt); 
+
+                // Attempt to parse the JSON response
+                 let newsItems = [];
+                 try {
+                      // Regex to find the JSON array even if Gemini adds text around it
+                      const jsonMatch = rawResponse.match(/\[.*\]/s); 
+                      if (jsonMatch) {
+                          newsItems = JSON.parse(jsonMatch[0]);
+                      } else {
+                          // Fallback: try parsing the whole string if regex fails
+                          newsItems = JSON.parse(rawResponse);
+                      }
+                 } catch (parseError) {
+                     console.error("Error parsing news JSON:", parseError, "Raw response:", rawResponse);
+                     // If parsing fails, create a dummy error item so the UI doesn't look broken
+                     newsItems = [{
+                         headline: "Error Parsing News",
+                         summary: "We received the news data but couldn't format it correctly. Please try refreshing.",
+                         sourceName: "System",
+                         sourceUrl: "#"
+                     }];
+                 }
+
+
+                newsCache = newsItems; // Cache the result
+                displayNews(newsItems);
+
+            } catch (error) {
+                console.error("Error fetching news:", error);
+                 loadingIndicator.textContent = currentLangData.newsFetchError || 'Could not fetch news.';
+                 newsContentArea.innerHTML = ''; 
+                 newsContentArea.appendChild(loadingIndicator); 
+            }
+        }
+
+        function displayNews(newsItems) {
+            const newsContentArea = document.getElementById('news-content-area');
+             const loadingIndicator = document.getElementById('news-loading');
+            const currentLangData = translations[getCurrentLang()];
+            
+             if (!newsContentArea || !loadingIndicator) return;
+
+             loadingIndicator.style.display = 'none'; // Hide loading
+             newsContentArea.innerHTML = ''; // Clear loading message
+
+            if (!newsItems || newsItems.length === 0) {
+                 newsContentArea.innerHTML = `<div class="loading-placeholder">${currentLangData.noNews || 'No recent news.'}</div>`;
+                return;
+            }
+
+            newsItems.forEach(item => {
+                const newsDiv = document.createElement('div');
+                newsDiv.className = 'news-item card'; // Use card style
+                
+                // Sanitize content before inserting
+                const headline = item.headline ? String(item.headline).replace(/</g, "&lt;") : "No Headline";
+                const summary = item.summary ? String(item.summary).replace(/</g, "&lt;") : "No Summary";
+                const sourceName = item.sourceName ? String(item.sourceName).replace(/</g, "&lt;") : "Source";
+                const sourceUrl = item.sourceUrl ? String(item.sourceUrl) : "#";
+
+                newsDiv.innerHTML = `
+                    <div class="headline">${headline}</div>
+                    <div class="summary">${summary}</div>
+                    <div class="metadata">
+                        <span style="font-weight:600; color: var(--primary-accent);">${sourceName}</span>
+                         ${sourceUrl !== '#' ? `<a href="${sourceUrl}" target="_blank" rel="noopener noreferrer" style="color: var(--text-secondary); text-decoration: underline;">${currentLangData.readMore || 'Read Original'} ↗</a>` : ''}
+                    </div>
+                `;
+                newsContentArea.appendChild(newsDiv);
+            });
+        }
+        
+         // Specific API call for news - MUST ENABLE SEARCH TOOL
+         async function callGeminiAPI_forNews(prompt) {
+            if (GEMINI_API_KEY === "YOUR_API_KEY" || !GEMINI_API_KEY) {
+                console.warn("Gemini API key not configured.");
+                return JSON.stringify([{headline: "API Key Missing", summary: "Please add your API key to the code.", sourceName: "System", sourceUrl: "#"}]);
+            }
+
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${GEMINI_API_KEY}`;
+
+            const payload = {
+                contents: [{
+                    parts: [{ text: prompt }]
+                }],
+                 // THIS IS THE CRITICAL PART FOR "PERPLEXITY STYLE"
+                 tools: [{ "google_search": {} }] 
+            };
+
+            const response = await fetch(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) throw new Error(`News API failed: ${response.status}`);
+
+            const result = await response.json();
+            
+            // Extract text from the candidate
+            const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+            
+            return text || "[]";
+         }
+
+
+        // --- Gemini AI Assistant Logic ---
+        const chatForm = document.getElementById('chat-form');
+        const chatInput = document.getElementById('chat-input');
+        const chatContainer = document.getElementById('chat-container');
+
+        if(chatForm) {
+            chatForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if(!chatInput) return;
+                const userInput = chatInput.value.trim();
+                if (!userInput) return;
+
+                addMessageToChat(userInput, 'user');
+                chatInput.value = '';
+
+                const loadingBubble = addMessageToChat('...', 'ai', true);
+                
+                try {
+                    const aiResponse = await callGemini(userInput); // Use standard callGemini
+                    if(loadingBubble) {
+                        loadingBubble.textContent = aiResponse;
+                        loadingBubble.classList.remove('loading');
+                    }
+                } catch(error) {
+                     if(loadingBubble) {
+                        loadingBubble.textContent = 'Sorry, I encountered an error. Please try again.';
+                        loadingBubble.classList.remove('loading');
+                     }
+                    console.error("Gemini API Error:", error);
+                }
+            });
+        }
+
+        function addMessageToChat(text, sender, isLoading = false) {
+             if (!chatContainer) return null;
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `chat-message ${sender}`;
+            
+            const bubbleDiv = document.createElement('div');
+            bubbleDiv.className = 'chat-bubble';
+            // Basic text sanitization
+             bubbleDiv.textContent = text ? String(text).replace(/</g, "&lt;") : ""; 
+            if(isLoading) {
+                bubbleDiv.classList.add('loading');
+            }
+
+            messageDiv.appendChild(bubbleDiv);
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight; // Scroll to bottom
+            return bubbleDiv; // Return the bubble element to update it later
+        }
+
+        async function callGemini(prompt, specificSystemPrompt = null) {
+            // NOTE: Do not hardcode API keys in client-side code in a real application.
+            // This is for demonstration only. Use environment variables or a secure backend.
+            if (GEMINI_API_KEY === "YOUR_API_KEY" || !GEMINI_API_KEY) {
+                console.warn("Gemini API key not configured.");
+                return "API key not configured. Please add your key to the script.";
+            }
+
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${GEMINI_API_KEY}`; // Ensure model name is correct
+
+            const defaultSystemPrompt = "You are a helpful and expert legal AI assistant for Indian law. Provide concise, accurate, and relevant information. Do not provide legal advice, but explain legal concepts and precedents clearly. Your responses should be helpful to a lawyer using an app.";
+
+            const payload = {
+                systemInstruction: {
+                    parts: [{ text: specificSystemPrompt || defaultSystemPrompt }]
+                },
+                contents: [{
+                    parts: [{ text: prompt }]
+                }],
+                 // Add tools for grounded search if needed, especially for news
+                 tools: [{ "google_search": {} }], 
+                 generationConfig: { // Optional: You might configure temperature, etc.
+                     // responseMimeType: "application/json" // Use IF you are expecting JSON and have a schema
+                 }
+            };
+
+            // Implement exponential backoff for retries
+            let attempts = 0;
+            const maxAttempts = 5;
+            let delay = 1000; // Start with 1 second
+
+            while (attempts < maxAttempts) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (response.ok) {
+                        const result = await response.json();
+                        const candidate = result.candidates?.[0];
+
+                        // Extract text content
+                        const textContent = candidate?.content?.parts?.[0]?.text;
+
+                        if (textContent) {
+                            return textContent; // Return the main text response
+                        } else {
+                            console.warn("Unexpected API response structure:", result);
+                            // Don't throw error here, maybe retry or return default message
+                            return "Could not generate a response (unexpected format)."; 
+                        }
+                    } else if (response.status === 429 || response.status >= 500) {
+                        // Throttling or server error, retry needed
+                        attempts++;
+                        if (attempts >= maxAttempts) {
+                            throw new Error(`API call failed after ${maxAttempts} attempts with status: ${response.status}`);
+                        }
+                        // console.log(`Attempt ${attempts} failed with status ${response.status}. Retrying in ${delay / 1000}s...`);
+                        await new Promise(resolve => setTimeout(resolve, delay));
+                        delay *= 2; // Exponential backoff
+                    } else {
+                        // Other client-side errors (4xx), don't retry
+                        const errorBody = await response.text();
+                        console.error("API Error Response:", errorBody);
+                        throw new Error(`API call failed with status: ${response.status}`);
+                    }
+                } catch (error) {
+                     // Network errors or fetch failures, retry needed
+                     attempts++;
+                     if (attempts >= maxAttempts) {
+                          console.error("Network or fetch error after multiple retries:", error);
+                          throw error; // Re-throw after max attempts
+                     }
+                     // console.log(`Attempt ${attempts} failed with network error. Retrying in ${delay / 1000}s...`);
+                     await new Promise(resolve => setTimeout(resolve, delay));
+                     delay *= 2; // Exponential backoff
+                }
+            }
+             // Should not reach here if maxAttempts is handled correctly, but as a fallback:
+             return "Failed to get response after multiple attempts.";
+        }
+        
+        // --- War Room Logic ---
+        async function runWarRoomSimulation() {
+            const input = document.getElementById('war-room-input').value;
+            const resultsDiv = document.getElementById('war-room-results');
+            const loadingDiv = document.getElementById('war-room-loading');
+            
+            if (!input) {
+                alert("Please enter your argument draft first.");
+                return;
+            }
+
+            // UI State
+            resultsDiv.style.display = 'none';
+            loadingDiv.style.display = 'block';
+
+            // Construct the Adversarial Prompt
+            const warRoomPrompt = `
+                ACT AS A RUTHLESS OPPOSING COUNSEL in an Indian Court.
+                I am providing you with a draft argument/petition for the case: "State of Maharashtra vs. Anil Sharma".
+                
+                YOUR JOB is to destroy this argument. Find every loophole, every weak precedent, and every logical fallacy.
+                
+                Draft Text: "${input}"
+                
+                Return a JSON object with these 3 keys:
+                1. "weaknesses": A list of 2-3 specific sentences in the draft that are weak.
+                2. "attacks": A list of 2 strong legal arguments you would use against this. Cite potential Indian sections (IPC/CrPC) or case logic if applicable.
+                3. "defense": A list of 2 specific suggestions on how I can fix these weaknesses before filing.
+                
+                Return ONLY raw JSON.
+            `;
+
+            try {
+                // Reuse our Gemini caller
+                const rawResponse = await callGemini(warRoomPrompt, "You are a senior opposition lawyer. Be critical, sharp, and legally precise.");
+                
+                let data = {};
+                try {
+                     const jsonMatch = rawResponse.match(/\{[\s\S]*\}/);
+                     if (jsonMatch) {
+                         data = JSON.parse(jsonMatch[0]);
+                     } else {
+                         data = JSON.parse(rawResponse);
+                     }
+                } catch (e) {
+                    console.error("War Room JSON Parse Error", e);
+                    data = {
+                        weaknesses: ["Could not parse specific weaknesses."],
+                        attacks: ["AI generated a response but it wasn't in the strict format. Try again."],
+                        defense: ["Review the input manually."]
+                    };
+                }
+
+                // Render Results
+                document.getElementById('war-room-weaknesses').innerHTML = formatList(data.weaknesses);
+                document.getElementById('war-room-attacks').innerHTML = formatList(data.attacks);
+                document.getElementById('war-room-defense').innerHTML = formatList(data.defense);
+
+                loadingDiv.style.display = 'none';
+                resultsDiv.style.display = 'block';
+
+            } catch (error) {
+                console.error("War Room Error:", error);
+                loadingDiv.style.display = 'none';
+                alert("Simulation failed. Please check your connection.");
+            }
+        }
+
+        function formatList(items) {
+            if (!items || !Array.isArray(items)) return "<p>No data generated.</p>";
+            return `<ul style="padding-left: 20px; margin: 0;">${items.map(item => `<li style="margin-bottom: 8px;">${item}</li>`).join('')}</ul>`;
+        }
+
+        // --- Initial Load ---
+        document.addEventListener('DOMContentLoaded', () => {
+            const savedLang = localStorage.getItem('vakeel-lang') || 'en';
+             const langRadio = document.querySelector(`#language-selection-card input[value="${savedLang}"]`);
+             if(langRadio) langRadio.checked = true;
+            applyLanguage(savedLang);
+            
+            // Check if user was previously logged in (simple simulation)
+            // In a real app, you'd check a token or session
+            const isLoggedIn = localStorage.getItem('vakeel-loggedIn') === 'true'; 
+            
+            if (isLoggedIn) {
+                 login('auto'); // Simulate auto-login if previously logged in
+            } else {
+                goToScreen('login'); // Start at login screen if not logged in
+            }
+
+            // Set initial greeting if logged in
+            if (isLoggedIn) {
+                const greetingEl = document.getElementById('dashboard-greeting');
+                if (greetingEl) {
+                     const name = "Adv. Mehra"; // Replace with actual user name logic
+                     greetingEl.textContent = `${translations[getCurrentLang()].greeting.split(',')[0]}, ${name}`;
+                }
+            }
+        });
+
+    </script>
+</body>
+</html>
